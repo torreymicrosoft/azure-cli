@@ -32,6 +32,7 @@ from azure.cli.command_modules.resource.custom import (
     _prepare_stacks_templates_and_parameters,
     build_bicep_file,
     build_bicepparam_file,
+    decompileparams_bicep_file,
     format_bicep_file,
     generate_params_file,
     install_bicep_cli,
@@ -478,6 +479,28 @@ class TestBicepLifecycleVersionPinning(_BicepVersionPinningTestCase):
         self.assertEqual("false", self.cli_ctx.config.get("bicep", "use_binary_from_path"))
         self.assert_project_cache_unchanged()
         self.run_command.assert_called_once_with(self.legacy_path, ["--version"])
+
+    def test_install_and_upgrade_status_respects_only_show_errors(self):
+        self.get.side_effect = None
+        self.get.return_value.__enter__.return_value = self.get.return_value
+        self.urlopen.side_effect = None
+        self.urlopen.return_value.read.return_value = b"upgraded default"
+        for handler, latest_tag, message in (
+            (install_bicep_cli, None, "Skipping installation as no specific version was requested"),
+            (upgrade_bicep_cli, "v9.0.0", "Bicep CLI 9.0.0 is already installed"),
+            (upgrade_bicep_cli, "v0.32.0", "Successfully installed Bicep CLI"),
+        ):
+            if latest_tag:
+                self.get.return_value.json.return_value = {"tag_name": latest_tag}
+            for only_show_errors in (False, True):
+                with self.subTest(command=handler.__name__, latest_tag=latest_tag, only_show_errors=only_show_errors):
+                    self.cli_ctx.only_show_errors = only_show_errors
+                    with contextlib.redirect_stdout(io.StringIO()) as output:
+                        handler(self.cmd)
+                    if only_show_errors:
+                        self.assertEqual("", output.getvalue())
+                    else:
+                        self.assertIn(message, output.getvalue())
 
     def test_version_reports_default_or_path_compiler_instead_of_project_pin(self):
         with mock.patch("shutil.which", return_value="external-bicep"):
@@ -1177,6 +1200,22 @@ class TestBicepFileCommandVersionPinning(_BicepVersionPinningTestCase):
                         self.install_default.assert_called_once()
         self.get.assert_not_called()
         self.urlopen.assert_not_called()
+
+    def test_unpinned_commands_keep_installation_status_out_of_stdout(self):
+        # The fixture installs a default compiler and sets bicep.check_version to false.
+        self.config({})
+        for handler, filename, options in (
+            (publish_bicep_file, "main.bicep", {"target": "br:example.azurecr.io/example:v1"}),
+            (restore_bicep_file, "main.bicep", {}),
+            (decompileparams_bicep_file, "main.parameters.json", {}),
+        ):
+            with self.subTest(command=handler.__name__):
+                self.install_default.reset_mock()
+                entrypoint = self.write_file(filename, "")
+                with contextlib.redirect_stdout(io.StringIO()) as output:
+                    handler(self.cmd, entrypoint, **options)
+                self.install_default.assert_called_once()
+                self.assertEqual("", output.getvalue())
 
     def test_unpinned_publish_keeps_existing_unsupported_option_logging(self):
         self.config({})

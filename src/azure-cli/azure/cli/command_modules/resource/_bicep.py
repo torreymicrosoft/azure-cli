@@ -322,7 +322,8 @@ def run_bicep_command(cli_ctx, args, auto_install=True, custom_env=None,
 
 def ensure_bicep_installation(cli_ctx, release_tag=None, target_platform=None, stdout=True):
     def output(message):
-        if stdout:
+        # Status messages are not errors, so --only-show-errors (or core.only_show_errors) suppresses them.
+        if stdout and not getattr(cli_ctx, "only_show_errors", False):
             print(message)
         else:
             _logger.info(message)

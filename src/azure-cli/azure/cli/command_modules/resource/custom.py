@@ -4579,7 +4579,7 @@ def format_bicep_file(cmd, file, stdout=None, outdir=None, outfile=None, newline
 def publish_bicep_file(cmd, file, target, documentationUri=None, documentation_uri=None, with_source=None, force=None):
     installation = resolve_bicep_installation(file)
     if installation is None:
-        ensure_bicep_installation(cmd.cli_ctx)
+        ensure_bicep_installation(cmd.cli_ctx, stdout=False)
 
     minimum_supported_version = "0.4.1008"
     kebab_case_param_supported_version = "0.26.54"
@@ -4626,7 +4626,7 @@ def publish_bicep_file(cmd, file, target, documentationUri=None, documentation_u
 def restore_bicep_file(cmd, file, force=None):
     installation = resolve_bicep_installation(file)
     if installation is None:
-        ensure_bicep_installation(cmd.cli_ctx)
+        ensure_bicep_installation(cmd.cli_ctx, stdout=False)
 
     minimum_supported_version = "0.4.1008"
     if _check_bicep_command_version(cmd.cli_ctx, minimum_supported_version, "az bicep restore", installation):
@@ -4646,7 +4646,7 @@ def decompile_bicep_file(cmd, file, force=None):
 
 
 def decompileparams_bicep_file(cmd, file, bicep_file=None, outdir=None, outfile=None, stdout=None, force=None):
-    ensure_bicep_installation(cmd.cli_ctx)
+    ensure_bicep_installation(cmd.cli_ctx, stdout=False)
 
     minimum_supported_version = "0.18.4"
     if bicep_version_greater_than_or_equal_to(cmd.cli_ctx, minimum_supported_version):
