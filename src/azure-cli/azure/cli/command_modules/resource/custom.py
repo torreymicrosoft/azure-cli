@@ -246,7 +246,7 @@ def _prompt_for_parameters(missing_parameters, fail_on_no_tty=True):  # pylint: 
         param_type = param.get('type', 'string').lower()
         description = 'Missing description'
         metadata = param.get('metadata', None)
-        if metadata is not None:
+        if isinstance(metadata, dict):
             description = metadata.get('description', description)
         allowed_values = param.get('allowedValues', None)
 

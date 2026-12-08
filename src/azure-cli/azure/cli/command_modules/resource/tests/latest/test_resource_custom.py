@@ -252,6 +252,28 @@ class TestCustom(unittest.TestCase):
         with self.assertRaisesRegex(CLIError, "Missing input parameters: missing"):
             _get_missing_parameters(parameters, template, prompt_function)
 
+    def test_resource_missing_parameters_with_non_object_metadata_no_tty(self):
+        template = {
+            "parameters": {
+                "p1": {
+                    "type": "string",
+                    "metadata": "plain text metadata"
+                }
+            }
+        }
+
+        with self.assertRaisesRegex(CLIError, "Missing input parameters: p1"):
+            _get_missing_parameters({}, template, _prompt_for_parameters)
+
+    @mock.patch("azure.cli.command_modules.resource.custom.prompt", autospec=True)
+    def test_prompt_for_parameters_with_non_object_metadata(self, prompt_mock):
+        prompt_mock.return_value = "value1"
+
+        result = _prompt_for_parameters({"p1": {"type": "string", "metadata": "plain text metadata"}})
+
+        self.assertEqual({"p1": "value1"}, dict(result))
+        prompt_mock.assert_called_once_with(mock.ANY, help_string="Missing description")
+
     def test_deployment_parameters(self):
 
         curr_dir = os.path.dirname(os.path.realpath(__file__))
