@@ -2496,6 +2496,15 @@ examples:
 helps['stack mg validate'] = """
 type: command
 short-summary: Validate a deployment stack at management group scope
+long-summary: >
+    Sends the deployment stack's template, parameters, and settings to Azure Resource Manager for preflight
+    validation, which checks whether Resource Manager would accept the stack. Validation doesn't create or update
+    the deployment stack or any of its resources. `--validation-level` controls what's checked: `Template` runs
+    static analysis of the template only; `Provider` (the default) also sends the resource declarations to their
+    resource providers for semantic validation and checks that you have RBAC write permissions on each resource;
+    `ProviderNoRbac` does the same as `Provider` but skips the permission check. On success, the result lists the
+    validated resources in `validatedResources`; it doesn't show what would change. To preview the changes that
+    creating or updating the stack would make, use `az stack-whatif mg create`.
 examples:
   - name: Validate a deployment stack using template file and detach all resources on unmanage.
     text: az stack mg validate --name StackName --management-group-id myMg --template-file simpleTemplate.json --location westus2 --description description --deny-settings-mode None --action-on-unmanage detachAll
@@ -2644,6 +2653,15 @@ examples:
 helps['stack sub validate'] = """
 type: command
 short-summary: Validate a deployment stack at subscription scope
+long-summary: >
+    Sends the deployment stack's template, parameters, and settings to Azure Resource Manager for preflight
+    validation, which checks whether Resource Manager would accept the stack. Validation doesn't create or update
+    the deployment stack or any of its resources. `--validation-level` controls what's checked: `Template` runs
+    static analysis of the template only; `Provider` (the default) also sends the resource declarations to their
+    resource providers for semantic validation and checks that you have RBAC write permissions on each resource;
+    `ProviderNoRbac` does the same as `Provider` but skips the permission check. On success, the result lists the
+    validated resources in `validatedResources`; it doesn't show what would change. To preview the changes that
+    creating or updating the stack would make, use `az stack-whatif sub create`.
 examples:
   - name: Validate a deployment stack using template file and detach all resources on unmanage.
     text: az stack sub validate --name StackName --template-file simpleTemplate.json --location westus2 --description description --deny-settings-mode None --action-on-unmanage detachAll
@@ -2800,6 +2818,15 @@ examples:
 helps['stack group validate'] = """
 type: command
 short-summary: Validate a deployment stack at resource group scope
+long-summary: >
+    Sends the deployment stack's template, parameters, and settings to Azure Resource Manager for preflight
+    validation, which checks whether Resource Manager would accept the stack. Validation doesn't create or update
+    the deployment stack or any of its resources. `--validation-level` controls what's checked: `Template` runs
+    static analysis of the template only; `Provider` (the default) also sends the resource declarations to their
+    resource providers for semantic validation and checks that you have RBAC write permissions on each resource;
+    `ProviderNoRbac` does the same as `Provider` but skips the permission check. On success, the result lists the
+    validated resources in `validatedResources`; it doesn't show what would change. To preview the changes that
+    creating or updating the stack would make, use `az stack-whatif group create`.
 examples:
   - name: Validate a deployment stack using template file and delete resources on unmanage.
     text: az stack group validate --name StackName --resource-group ResourceGroup --action-on-unmanage deleteResources --template-file simpleTemplate.json --description description --deny-settings-mode None
