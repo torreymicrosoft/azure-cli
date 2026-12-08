@@ -3,6 +3,7 @@
 # Licensed under the MIT License. See License.txt in the project root for license information.
 # --------------------------------------------------------------------------------------------
 
+import json
 import os
 import tempfile
 import unittest
@@ -31,6 +32,7 @@ from azure.cli.command_modules.resource.custom import (
     publish_bicep_file,
     _process_template_file,
     _prepare_deployment_properties_unmodified,
+    JsonCTemplatePolicy,
 )
 
 from azure.cli.command_modules.resource._bicep import (run_bicep_command)
@@ -733,6 +735,37 @@ class TestPublishWithSource(unittest.TestCase):
             cmd.cli_ctx, ['publish', file_path, '--target', 'br:contoso.azurecr.io/bicep/mymodule:v1', '--with-source'],
             installation=None,
         )
+
+
+class TestJsonCTemplatePolicy(unittest.TestCase):
+    @staticmethod
+    def _send_through_policy(template):
+        from azure.core.pipeline import PipelineContext, PipelineRequest
+        from azure.core.rest import HttpRequest
+
+        http_request = HttpRequest("PUT", "https://management.azure.com/deployments/test", json={
+            "properties": {"template": template, "parameters": {}, "mode": "Incremental"}
+        })
+        JsonCTemplatePolicy().on_request(PipelineRequest(http_request, PipelineContext(None)))
+        return http_request.data
+
+    def test_template_is_spliced_into_a_valid_json_body(self):
+        template = ('{\r\n  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",'
+                    '\r\n  "contentVersion": "1.0.0.0",\r\n  "resources": []\r\n}')
+
+        body = self._send_through_policy(template)
+
+        self.assertIn(b'"template": ' + template.encode('utf-8'), body)
+        self.assertEqual(json.loads(body), {
+            "properties": {"parameters": {}, "mode": "Incremental", "template": json.loads(template)}
+        })
+
+    def test_template_comments_are_preserved_with_a_quoted_property_name(self):
+        template = '{\n  // comment\n  "contentVersion": "1.0.0.0",\n  "resources": []\n}'
+
+        body = self._send_through_policy(template)
+
+        self.assertTrue(body.endswith(b', "template": ' + template.encode('utf-8') + b'}}'))
 
 
 class TestTemplateSizeOptimization(unittest.TestCase):
