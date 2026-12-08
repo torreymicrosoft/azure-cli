@@ -13,6 +13,7 @@ from urllib.parse import urljoin
 from unittest import mock
 
 from azure.cli.core.util import CLIError, get_file_json, shell_safe_json_parse, read_file_content
+from azure.cli.core.azclierror import NoTTYError
 from azure.cli.testsdk import ScenarioTest, ResourceGroupPreparer
 from azure.cli.command_modules.resource.custom import (
     _get_missing_parameters,
@@ -643,6 +644,24 @@ class TestCustom(unittest.TestCase):
         # Assert.
         prompt_y_n_mock.assert_not_called()
         deploy_template_mock.assert_called_once()
+
+    def test_confirm_with_what_if_without_tty_raises_actionable_error(self):
+        for deploy, scope in (
+            (deploy_arm_template_at_resource_group, "resource_group"),
+            (deploy_arm_template_at_subscription_scope, "subscription_scope"),
+            (deploy_arm_template_at_management_group, "management_group"),
+            (deploy_arm_template_at_tenant_scope, "tenant_scope"),
+        ):
+            with self.subTest(scope=scope), \
+                    mock.patch(f"azure.cli.command_modules.resource.custom._what_if_deploy_arm_template_at_{scope}_core", autospec=True), \
+                    mock.patch(f"azure.cli.command_modules.resource.custom._deploy_arm_template_at_{scope}", autospec=True) as deploy_template_mock:
+                # Act.
+                with self.assertRaisesRegex(NoTTYError, "no TTY is available") as context:
+                    deploy(mock.MagicMock(), confirm_with_what_if=True)
+                # Assert.
+                self.assertIn("--what-if", str(context.exception))
+                self.assertIn("--proceed-if-no-change", str(context.exception))
+                deploy_template_mock.assert_not_called()
 
     @mock.patch("azure.cli.command_modules.resource.custom.LongRunningOperation.__call__", autospec=True)
     def test_what_if_exclude_change_types(self, long_running_operation_stub):

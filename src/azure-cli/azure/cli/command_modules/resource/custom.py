@@ -23,7 +23,7 @@ from azure.mgmt.resource.resources.models import GenericResource
 from azure.mgmt.resource.deployments.models import DeploymentMode
 import azure.mgmt.resource.deploymentstacks.models as StackModels
 
-from azure.cli.core.azclierror import ArgumentUsageError, InvalidArgumentValueError, ResourceNotFoundError, ValidationError
+from azure.cli.core.azclierror import ArgumentUsageError, InvalidArgumentValueError, NoTTYError, ResourceNotFoundError, ValidationError
 from azure.cli.core.parser import IncorrectUsageError
 from azure.cli.core.util import get_file_json, read_file_content, shell_safe_json_parse, sdk_no_wait
 from azure.cli.core.commands import LongRunningOperation
@@ -489,6 +489,19 @@ class JsonCTemplatePolicy(SansIOHTTPPolicy):
             logger.debug("HTTP content is being overwritten to preserve template whitepace accurately. The request body logging may not accurately represent this.")
 
 
+def _confirm_deployment_execution():
+    from knack.prompting import prompt_y_n
+
+    try:
+        return prompt_y_n("\nAre you sure you want to execute the deployment?")
+    except NoTTYException as ex:
+        raise NoTTYError(
+            "Unable to prompt for deployment confirmation because no TTY is available. "
+            "--confirm-with-what-if requires an interactive terminal. In a non-interactive session, run with --what-if "
+            "to preview the changes, or without --confirm-with-what-if to deploy without a prompt. "
+            "--proceed-if-no-change skips the prompt only when the What-If result contains no resource changes.") from ex
+
+
 # pylint: disable=unused-argument
 def deploy_arm_template_at_subscription_scope(cmd,
                                               template_file=None, template_uri=None, parameters=None,
@@ -513,9 +526,7 @@ def deploy_arm_template_at_subscription_scope(cmd,
         has_change = any(change.change_type not in [ChangeType.no_change, ChangeType.ignore] for change in what_if_result.changes)
 
         if not proceed_if_no_change or has_change:
-            from knack.prompting import prompt_y_n
-
-            if not prompt_y_n("\nAre you sure you want to execute the deployment?"):
+            if not _confirm_deployment_execution():
                 return None
 
     return _deploy_arm_template_at_subscription_scope(cmd=cmd,
@@ -600,9 +611,7 @@ def deploy_arm_template_at_resource_group(cmd,
         has_change = any(change.change_type not in [ChangeType.no_change, ChangeType.ignore] for change in what_if_result.changes)
 
         if not proceed_if_no_change or has_change:
-            from knack.prompting import prompt_y_n
-
-            if not prompt_y_n("\nAre you sure you want to execute the deployment?"):
+            if not _confirm_deployment_execution():
                 return None
 
     return _deploy_arm_template_at_resource_group(cmd=cmd,
@@ -693,9 +702,7 @@ def deploy_arm_template_at_management_group(cmd,
         has_change = any(change.change_type not in [ChangeType.no_change, ChangeType.ignore] for change in what_if_result.changes)
 
         if not proceed_if_no_change or has_change:
-            from knack.prompting import prompt_y_n
-
-            if not prompt_y_n("\nAre you sure you want to execute the deployment?"):
+            if not _confirm_deployment_execution():
                 return None
 
     return _deploy_arm_template_at_management_group(cmd=cmd,
@@ -783,9 +790,7 @@ def deploy_arm_template_at_tenant_scope(cmd,
         has_change = any(change.change_type not in [ChangeType.no_change, ChangeType.ignore] for change in what_if_result.changes)
 
         if not proceed_if_no_change or has_change:
-            from knack.prompting import prompt_y_n
-
-            if not prompt_y_n("\nAre you sure you want to execute the deployment?"):
+            if not _confirm_deployment_execution():
                 return None
 
     return _deploy_arm_template_at_tenant_scope(cmd=cmd,
